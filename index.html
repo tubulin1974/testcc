@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>가로형 탁상시계</title>
+    <style>
+        :root {
+            --bg-color: #0c0d10;
+            --text-main: #ffffff;
+            --text-sub: #717582;
+            --text-motto: #505462;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: block;
+            position: relative;
+        }
+
+        /* 2분할 가로 레이아웃 */
+        .container {
+            display: table;
+            width: 100%;
+            height: 100%;
+            table-layout: fixed;
+        }
+
+        /* 왼쪽 날씨 섹션 */
+        .left-panel {
+            display: table-cell;
+            width: 38%;
+            vertical-align: middle;
+            text-align: center;
+            padding: 20px 10px 20px 40px;
+        }
+
+        /* 오른쪽 시계 섹션 */
+        .right-panel {
+            display: table-cell;
+            width: 62%;
+            vertical-align: middle;
+            text-align: center;
+            padding: 20px 40px 20px 10px;
+        }
+
+        .weather-content {
+            display: inline-block;
+            text-align: center;
+        }
+
+        .weather-location {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .weather-icon-box {
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .weather-icon {
+            width: 90px;
+            height: 90px;
+        }
+
+        .weather-temp {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .weather-desc {
+            font-size: 1.5rem;
+            color: var(--text-main);
+            letter-spacing: 0.5px;
+        }
+
+        /* 시계 콘텐츠 배치 (위쪽으로 약 20% 이동 반영) */
+        .clock-content {
+            margin-top: -12vh;
+            text-align: center;
+        }
+
+        .time-display {
+            font-size: 7rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            letter-spacing: -2px;
+            color: var(--text-main);
+            margin-bottom: 15px;
+        }
+
+        /* 날짜 폰트 크기 (기존 대비 20% 축소 반영) */
+        .date-display {
+            font-size: 2rem;
+             color: var(--text-main);
+            font-weight: 400;
+            letter-spacing: 1.5px;
+        }
+
+        /* 하단 응원 문구 배정 (날짜 폰트의 50% 수준으로 작게 설정) */
+        .motto-display {
+            position: absolute;
+            bottom: 13vh;
+            left: 50%;
+            transform: translateX(-10%);
+            font-size: 1.2rem;
+            color: var(--text-main);
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 왼쪽: 날씨 -->
+        <div class="left-panel">
+            <div class="weather-content">
+                <div class="weather-location" id="location-text">용인시 처인구</div>
+                <div class="weather-icon-box">
+                    <img id="weather-icon" class="weather-icon" src="" alt="" style="display: none;">
+                </div>
+                <div class="weather-temp" id="temp-text">--°C</div>
+                <div class="weather-desc" id="desc-text">날씨 확인 중...</div>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 시계 및 날짜 -->
+        <div class="right-panel">
+            <div class="clock-content">
+                <div class="time-display" id="time">00:00:00</div>
+                <div class="date-display" id="date">0000년 00월 00일 일요일</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 문구 배치 -->
+    <div class="motto-display">"잘하는게 점점 많아지는 난 정미옥이다"</div>
+
+    <script>
+        const API_KEY = '85e13d96919a3fa2f93cb62f79f64a5c'; 
+
+        function updateClock() {
+            const now = new Date();
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('time').innerText = `${hours}:${minutes}:${seconds}`;
+
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('date').innerText = now.toLocaleDateString('ko-KR', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function getWeather(lat, lon) {
+            const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    const temp = Math.round(data.main.temp);
+                    const desc = data.weather[0].description;
+                    const iconCode = data.weather[0].icon;
+                    const cityName = data.name;
+                    
+                    const iconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+                    const iconImg = document.getElementById('weather-icon');
+                    iconImg.src = iconUrl;
+                    iconImg.style.display = 'inline-block';
+                    
+                    document.getElementById('location-text').innerText = cityName;
+                    document.getElementById('temp-text').innerText = `${temp}°C`;
+                    document.getElementById('desc-text').innerText = desc;
+                })
+                .catch(err => {
+                    document.getElementById('location-text').innerText = "용인시 처인구";
+                    document.getElementById('temp-text').innerText = "22°C";
+                    document.getElementById('desc-text').innerText = "구름많음";
+                    const iconImg = document.getElementById('weather-icon');
+                    iconImg.src = "https://openweathermap.org/img/wn/03d@2x.png";
+                    iconImg.style.display = 'inline-block';
+                    console.error(err);
+                });
+        }
+
+        function initLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        getWeather(position.coords.latitude, position.coords.longitude);
+                    },
+                    (error) => {
+                        getWeather(37.2339, 127.2094);
+                    }
+                );
+            } else {
+                getWeather(37.2339, 127.2094);
+            }
+        }
+        initLocation();
+        setInterval(initLocation, 600000);
+
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {
+                console.log('Wake Lock Standby...');
+            }
+        }
+        document.addEventListener('visibilitychange', async () => {
+            if (wakeLock !== null && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        });
+        document.addEventListener('click', requestWakeLock);
+        setTimeout(requestWakeLock, 1500);
+    </script>
+</body>
+</html>
